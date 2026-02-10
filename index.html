@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Calcolo Codice Fiscale</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; line-height: 1.6; }
+        label { font-weight: bold; display: inline-block; width: 150px; }
+        select, input { padding: 5px; margin-bottom: 10px; width: 250px; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #risultato { font-size: 1.2em; font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+
+    <h2>Calcolo Codice Fiscale</h2>
+
+    <label>Cognome:</label>
+    <input id="cognome" placeholder="es. Rossi"><br>
+
+    <label>Nome:</label>
+    <input id="nome" placeholder="es. Mario"><br>
+
+    <label>Sesso (M/F):</label>
+    <select id="sesso">
+        <option value="M">Maschio</option>
+        <option value="F">Femmina</option>
+    </select><br>
+
+    <label>Data di nascita:</label>
+    <input type="date" id="data"><br>
+
+    <hr>
+    <h3>Luogo di Nascita</h3>
+
+    <label>Regione:</label>
+    <select id="regione">
+        <option value="">Seleziona Regione</option>
+    </select><br>
+
+    <label>Provincia:</label>
+    <select id="provincia">
+        <option value="">Seleziona Provincia</option>
+    </select><br>
+    <label>Cerca Comune:</label>
+    <input type="text" id="searchComune" placeholder="Scrivi il nome del comune..."><br>
+    <label>Comune:</label>
+    <select id="comune">
+        <option value="">Seleziona Comune</option>
+    </select><br>
+
+    <button id="calcola">Calcola Codice Fiscale</button>
+
+    <h3>Risultato:</h3>
+    <p id="risultato">---</p>
+
+    <script src="dati_comuni.js"></script>
+
+<script>
+    const regioneSelect = document.getElementById("regione");
+    const provinciaSelect = document.getElementById("provincia");
+    const comuneSelect = document.getElementById("comune");
+
+    // Usiamo direttamente la variabile databaseComuni che sta nel file dati_comuni.js
+    const dati = databaseComuni;
+
+    // 1. Popola le Regioni all'avvio
+    for (let regione in dati) {
+        let option = document.createElement("option");
+        option.value = regione;
+        option.textContent = regione;
+        regioneSelect.appendChild(option);
+    }
+
+    // 2. Quando cambia la Regione -> Popola le Province
+    regioneSelect.addEventListener("change", () => {
+        provinciaSelect.innerHTML = "<option value=''>Seleziona Provincia</option>";
+        comuneSelect.innerHTML = "<option value=''>Seleziona Comune</option>";
+
+        const regioneScelta = regioneSelect.value;
+        if (regioneScelta && dati[regioneScelta]) {
+            const province = dati[regioneScelta];
+            for (let p in province) {
+                let option = document.createElement("option");
+                option.value = p;
+                option.textContent = p;
+                provinciaSelect.appendChild(option);
+            }
+        }
+    });
+
+    // 3. Quando cambia la Provincia -> Popola i Comuni
+    provinciaSelect.addEventListener("change", () => {
+        comuneSelect.innerHTML = "<option value=''>Seleziona Comune</option>";
+        
+        const regioneScelta = regioneSelect.value;
+        const provinciaScelta = provinciaSelect.value;
+
+        if (regioneScelta && provinciaScelta && dati[regioneScelta][provinciaScelta]) {
+            let comuni = dati[regioneScelta][provinciaScelta];
+            
+            // Ordiniamo i comuni alfabeticamente
+            comuni.sort((a, b) => a.nome.localeCompare(b.nome));
+
+            comuni.forEach(c => {
+                let option = document.createElement("option");
+                option.value = c.codice; 
+                option.textContent = c.nome;
+                comuneSelect.appendChild(option);
+            });
+        }
+    });
+    // --- LOGICA DI RICERCA COMUNI ---
+    const searchInput = document.getElementById('searchComune');
+
+    searchInput.addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        
+        // Se il campo è vuoto e c'è una provincia selezionata, 
+        // potresti voler ripristinare la lista completa della provincia.
+        // Altrimenti, svuota la select per mostrare solo i risultati della ricerca.
+        comuneSelect.innerHTML = "<option value=''>Seleziona Comune</option>";
+        
+        if (query.length < 2) return; // Inizia a cercare dopo 2 caratteri
+
+        // Itera attraverso tutto il databaseComuni per trovare corrispondenze
+        for (let regione in dati) {
+            for (let provincia in dati[regione]) {
+                const comuni = dati[regione][provincia];
+                
+                comuni.forEach(c => {
+                    if (c.nome.toLowerCase().includes(query)) {
+                        let option = document.createElement("option");
+                        option.value = c.codice;
+                        // Mostriamo anche la provincia tra parentesi per chiarezza
+                        option.textContent = `${c.nome} (${provincia})`;
+                        comuneSelect.appendChild(option);
+                    }
+                });
+            }
+        }
+    });
+</script>
+
+<script src="script.js"></script>
+
+</body>
+</html>
